@@ -66,9 +66,6 @@ Function arguments are:
 - **`name`** (required): the name of the image.
 
 - **`tag`** (defaults to the image output hash): the tag of the image.
-    When explicit layers already supply all files, `buildImage` omits the
-    empty customization layer. Upgrading can change the default tag once for
-    these images, even though their contents stay the same.
 
 - **`config`** (defaults to `{}`): an attribute set describing an image configuration as
     defined in the [OCI image
