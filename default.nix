@@ -334,8 +334,6 @@ let
     name,
     # Image tag, when null then the nix output hash will be used.
     tag ? null,
-    # Omitting the layer changes the image output hash and its default tag.
-    skipEmptyCustomization ? false,
     # An attribute set describing an image configuration as defined in
     # https://github.com/opencontainers/image-spec/blob/8b9d41f48198a7d6d0a5c1a12dc2d1f7f47fc97f/specs-go/v1/config.go#L23
     config ? {},
@@ -420,7 +418,7 @@ let
       archFlag = "--arch ${arch}";
       createdFlag = "--created ${created}";
       # The image command needs at least one layer file, even for an empty image.
-      needsCustomization = !skipEmptyCustomization || layers == [] || copyToRootList != [] || initializeNixDatabase
+      needsCustomization = layers == [] || copyToRootList != [] || initializeNixDatabase
         || perms != [] || l.hasContext configJSON;
       layerPaths = l.concatMapStringsSep " " (l: l + "/layers.json")
         (allLayers ++ l.optional needsCustomization customizationLayer);
