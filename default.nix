@@ -384,7 +384,8 @@ let
     meta ? {},
   }:
     let
-      configFile = pkgs.writeText "config.json" (l.toJSON config);
+      configJSON = l.toJSON config;
+      configFile = pkgs.writeText "config.json" configJSON;
       copyToRootList = l.toList (l.defaultTo [] (l.defaultTo contents copyToRoot));
 
       nestedLayers = l.concatMap (l: l.nestedLayers) layers;
@@ -416,7 +417,11 @@ let
       fromImageFlag = l.optionalString (fromImage != null) "--from-image ${fromImage}";
       archFlag = "--arch ${arch}";
       createdFlag = "--created ${created}";
-      layerPaths = l.concatMapStringsSep " " (l: l + "/layers.json") (allLayers ++ [customizationLayer]);
+      # The image command needs at least one layer file, even for an empty image.
+      needsCustomization = layers == [] || copyToRootList != [] || initializeNixDatabase
+        || perms != [] || l.hasContext configJSON;
+      layerPaths = l.concatMapStringsSep " " (l: l + "/layers.json")
+        (allLayers ++ l.optional needsCustomization customizationLayer);
 
       imageName = l.toLower name;
       imageTag =
