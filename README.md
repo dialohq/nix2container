@@ -67,6 +67,12 @@ Function arguments are:
 
 - **`tag`** (defaults to the image output hash): the tag of the image.
 
+- **`skipEmptyCustomization`** (defaults to `false`) skips building a trailing
+    layer when explicit layers supply every file. Root files, store references
+    in the config, permission changes and the Nix database still get a layer.
+    Enabling this can change the default tag once, even when the image bytes
+    stay the same.
+
 - **`config`** (defaults to `{}`): an attribute set describing an image configuration as
     defined in the [OCI image
     specification](https://github.com/opencontainers/image-spec/blob/8b9d41f48198a7d6d0a5c1a12dc2d1f7f47fc97f/specs-go/v1/config.go#L23).
