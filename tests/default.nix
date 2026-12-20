@@ -28,6 +28,41 @@ let
     fi
   '';
   tests = {
+    customization = let
+      root = pkgs.writeTextDir "etc/example" "sample";
+      layer = nix2container.buildLayer { copyToRoot = root; };
+      nested = nix2container.buildLayer {
+        layers = [ layer ];
+        copyToRoot = pkgs.writeTextDir "etc/more" "more";
+        compress = "gzip";
+      };
+      extra = pkgs.writeText "extra" "another file";
+      image = args: nix2container.buildImage ({
+        name = "customization";
+        layers = [ layer ];
+      } // args);
+      plain = image { config.Cmd = [ "/bin/example" ]; };
+      compressed = image { layers = [ nested ]; };
+      withRef = image { config.Env = [ "SETTING=${extra}" ]; };
+      withRoot = image { copyToRoot = pkgs.writeTextDir "etc/extra" "extra"; };
+      withPerms = image { perms = [{ path = root; regex = ".*"; mode = "0655"; }]; };
+      withDB = image { initializeNixDatabase = true; };
+      empty = image { layers = []; };
+      layerInputs = drv: builtins.filter (pkgs.lib.hasSuffix "-layers.json.drv")
+        (builtins.attrNames (builtins.getContext drv.buildCommand));
+    in assert layerInputs plain == [ layer.drvPath ];
+       assert layerInputs compressed == builtins.sort builtins.lessThan [ layer.drvPath nested.drvPath ];
+       assert builtins.all (drv: builtins.length (layerInputs drv) == 2)
+         [ withRef withRoot withPerms withDB ];
+       assert builtins.length (layerInputs empty) == 1;
+       pkgs.writeShellScriptBin "test-script" ''
+         set -eu
+         ${pkgs.jq}/bin/jq -e '(.layers | length) == 1' ${plain}
+         ${pkgs.jq}/bin/jq -e '(.layers | length) == 2' ${compressed}
+         ${pkgs.jq}/bin/jq -e 'any(.layers[].paths[]; .path == "${extra}")' ${withRef}
+         ${pkgs.jq}/bin/jq -e '(.layers | length) == 2' ${withRoot}
+         ${pkgs.jq}/bin/jq -e '(.layers | length) == 0' ${empty}
+       '';
     hello = testScript {
       image = examples.hello;
       pattern = "dying";
